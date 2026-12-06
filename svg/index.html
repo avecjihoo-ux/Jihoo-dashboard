@@ -1,0 +1,1367 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>누끼·여백 0px · SVG 변환기</title>
+<style>
+  :root {
+    --bg: #120e12;
+    --surface: #1d171d;
+    --surface-2: #271f27;
+    --border: rgba(255, 255, 255, 0.09);
+    --text: #f7f3f6;
+    --text-dim: #a89ca6;
+    --accent: #ff5c9e;
+    --accent-2: #ff82b4;
+    --accent-bg: rgba(255, 92, 158, 0.14);
+    --accent-border: rgba(255, 92, 158, 0.45);
+    --checker-a: #e9e9ec;
+    --checker-b: #d5d5da;
+    --radius: 16px;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+    min-height: 100dvh;
+    overscroll-behavior-y: contain;
+  }
+
+  .app {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 14px 16px calc(24px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* Header */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-width: 0;
+  }
+
+  .brand-badge {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    background: linear-gradient(145deg, #3a1728, #24121c);
+    border: 1px solid var(--accent-border);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    color: var(--accent);
+  }
+
+  .brand-title {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+
+  .brand-sub {
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-top: 2px;
+  }
+
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .icon-btn {
+    height: 38px;
+    padding: 0 12px;
+    border-radius: 11px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+
+  .icon-btn:hover {
+    background: var(--surface-2);
+    border-color: rgba(255, 255, 255, 0.18);
+  }
+
+  .icon-btn.primary-outline {
+    border-color: var(--accent-border);
+    background: var(--accent-bg);
+    color: #ffd7e7;
+  }
+
+  /* Main layout */
+  .workspace {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  @media (min-width: 780px) {
+    .workspace {
+      grid-template-columns: 1.08fr 0.92fr;
+      align-items: start;
+    }
+  }
+
+  /* Preview Stage */
+  .stage-card {
+    background: radial-gradient(circle at 50% 35%, #2a1826 0%, var(--surface) 75%);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    position: relative;
+  }
+
+  .stage-card.dragover {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(255, 92, 158, 0.22);
+  }
+
+  .checker-box {
+    width: 100%;
+    max-width: 420px;
+    aspect-ratio: 4 / 5;
+    max-height: 430px;
+    border-radius: 12px;
+    overflow: hidden;
+    background-color: var(--checker-a);
+    background-image:
+      linear-gradient(45deg, var(--checker-b) 25%, transparent 25%),
+      linear-gradient(-45deg, var(--checker-b) 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, var(--checker-b) 75%),
+      linear-gradient(-45deg, transparent 75%, var(--checker-b) 75%);
+    background-size: 20px 20px;
+    background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    position: relative;
+    cursor: pointer;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+  }
+
+  .checker-box img,
+  .checker-box svg {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    display: block;
+    object-fit: contain;
+    user-select: none;
+  }
+
+  .stage-pill {
+    background: rgba(14, 11, 14, 0.86);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(8px);
+    color: var(--text);
+    font-size: 12.5px;
+    font-weight: 500;
+    padding: 6px 13px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .stage-hint {
+    font-size: 12px;
+    color: var(--text-dim);
+    text-align: center;
+  }
+
+  /* Controls Panel */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+  }
+
+  .section-row {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    min-width: 0;
+  }
+
+  .section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .section-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-dim);
+  }
+
+  .color-count-grid {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .count-btn {
+    height: 36px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text-dim);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+
+  .count-btn:hover {
+    color: var(--text);
+    border-color: rgba(255, 255, 255, 0.22);
+  }
+
+  .count-btn.active {
+    background: var(--accent-bg);
+    border-color: var(--accent);
+    color: #ffd7e7;
+    box-shadow: 0 0 0 1px rgba(255, 92, 158, 0.25);
+  }
+
+  /* Palette chips */
+  .palette-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .palette-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 10px 5px 6px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    font-size: 12px;
+    cursor: pointer;
+    position: relative;
+  }
+
+  .palette-chip:hover {
+    border-color: rgba(255, 255, 255, 0.24);
+  }
+
+  .swatch {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    flex-shrink: 0;
+  }
+
+  .hex-code {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .pct {
+    color: var(--text-dim);
+    font-size: 11px;
+  }
+
+  .palette-chip input[type="color"] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+  }
+
+  /* Segmented mode switch */
+  .seg-wrap {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: #140f14;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 3px;
+  }
+
+  .seg-btn {
+    height: 36px;
+    border: none;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--text-dim);
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.14s;
+  }
+
+  .seg-btn.active {
+    background: var(--surface-2);
+    color: var(--text);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  }
+
+  /* Options & info */
+  .meta-box {
+    background: #171217;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .size-line {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .size-val {
+    font-family: "JetBrains Mono", ui-monospace, monospace;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+  }
+
+  .toggle-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+
+  .pill-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text-dim);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .pill-toggle .dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    border: 2px solid var(--text-dim);
+    position: relative;
+  }
+
+  .pill-toggle.on {
+    background: var(--accent-bg);
+    border-color: var(--accent-border);
+    color: #ffd7e7;
+  }
+
+  .pill-toggle.on .dot {
+    border-color: var(--accent);
+    background: var(--accent);
+    box-shadow: inset 0 0 0 2px #261420;
+  }
+
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .slider-row input[type="range"] {
+    flex: 1;
+    accent-color: var(--accent);
+  }
+
+  .slider-val {
+    font-size: 12px;
+    color: var(--text-dim);
+    min-width: 56px;
+    text-align: right;
+  }
+
+  /* CTA row */
+  .cta-row {
+    display: flex;
+    gap: 8px;
+  }
+
+  .cta-main {
+    flex: 1;
+    height: 48px;
+    border-radius: 14px;
+    border: none;
+    background: linear-gradient(90deg, #ff5299, #ff7bb2);
+    color: #1c0913;
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(255, 82, 153, 0.3);
+    text-decoration: none;
+  }
+
+  .cta-main:active {
+    transform: translateY(1px);
+  }
+
+  .cta-sub {
+    height: 48px;
+    padding: 0 16px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .cta-sub:hover {
+    border-color: rgba(255, 255, 255, 0.22);
+  }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(20px + env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(16px);
+    background: rgba(28, 22, 28, 0.96);
+    border: 1px solid var(--accent-border);
+    color: var(--text);
+    padding: 10px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.2s ease;
+    z-index: 50;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .hidden-input {
+    display: none;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/>
+          <line x1="20" y1="4" x2="8.12" y2="15.88"/>
+          <line x1="14.47" y1="14.48" x2="20" y2="20"/>
+          <line x1="8.12" y1="8.12" x2="12" y2="12"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">누끼·여백 0px</div>
+        <div class="brand-sub">미리캔버스 디자인허브 PNG · SVG</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button type="button" class="icon-btn primary-outline" id="uploadBtn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="17 8 12 3 7 8"/>
+          <line x1="12" y1="3" x2="12" y2="15"/>
+        </svg>
+        PNG 올리기
+      </button>
+      <input type="file" id="fileInput" class="hidden-input" accept="image/png,image/webp,image/jpeg" />
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="stage-card" id="dropZone">
+      <div class="checker-box" id="previewBox" title="클릭하거나 PNG 파일을 끌어다 놓으세요"></div>
+      <div class="stage-pill" id="statusPill">SVG 벡터 · 1색 · path 1개</div>
+      <div class="stage-hint" id="fileHint">사진을 탭하거나 PNG 파일을 끌어다 놓으면 바로 변환돼요</div>
+    </section>
+
+    <section class="panel">
+      <div class="section-row">
+        <div class="section-head">
+          <span class="section-label">색상 수</span>
+          <span class="section-label" id="colorHint">1~8색 선택</span>
+        </div>
+        <div class="color-count-grid" id="countGrid"></div>
+      </div>
+
+      <div class="section-row">
+        <div class="section-head">
+          <span class="section-label">추출 색상 (눌러서 보정 가능)</span>
+        </div>
+        <div class="palette-list" id="paletteList"></div>
+      </div>
+
+      <div class="seg-wrap" role="tablist">
+        <button type="button" class="seg-btn" id="tabPng">PNG</button>
+        <button type="button" class="seg-btn active" id="tabSvg">SVG 벡터</button>
+      </div>
+
+      <div class="meta-box">
+        <div class="size-line">
+          <span class="section-label">저장 크기</span>
+          <span class="size-val" id="sizeLabel">0 × 0</span>
+        </div>
+        <div class="toggle-row">
+          <button type="button" class="pill-toggle on" id="toggleTrim">
+            <span class="dot"></span>여백 0px
+          </button>
+          <button type="button" class="pill-toggle on" id="toggleSafeColor">
+            <span class="dot"></span>금지색 회피
+          </button>
+          <button type="button" class="pill-toggle" id="toggleRemoveWhite">
+            <span class="dot"></span>흰 배경 투명화
+          </button>
+        </div>
+        <div class="slider-row">
+          <span class="section-label">곡선 매끄러움</span>
+          <input type="range" id="smoothRange" min="1" max="5" step="1" value="3" />
+          <span class="slider-val" id="smoothLabel">보통</span>
+        </div>
+      </div>
+
+      <div class="cta-row">
+        <button type="button" class="cta-main" id="saveBtn">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v12"/><polyline points="7 10 12 15 17 10"/>
+            <path d="M5 20h14"/>
+          </svg>
+          <span id="saveBtnText">SVG 저장</span>
+        </button>
+        <button type="button" class="cta-sub" id="shareBtn">공유</button>
+        <button type="button" class="cta-sub" id="copyBtn" title="SVG 코드 보기">코드</button>
+      </div>
+      <textarea id="codeDrawer" readonly style="display:none;width:100%;height:110px;background:#120d12;color:#e5dce3;border:1px solid var(--border);border-radius:12px;padding:10px;font-family:ui-monospace,monospace;font-size:11px;resize:vertical;"></textarea>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const state = {
+    fileName: "miricanvas-element",
+    rawCanvas: null,
+    trimmedCanvas: null,
+    workCanvas: null,
+    origW: 0,
+    origH: 0,
+    outW: 0,
+    outH: 0,
+    colorCount: 1,
+    viewMode: "svg", // "png" | "svg"
+    trimZero: true,
+    avoidForbidden: true,
+    removeWhite: false,
+    smoothLevel: 3, // 1..5
+    palette: [],
+    colorOverrides: {}, // index -> "#RRGGBB"
+    svgString: "",
+    pathCount: 0,
+    pngBlobUrl: null,
+    svgBlobUrl: null
+  };
+
+  const el = {
+    fileInput: document.getElementById("fileInput"),
+    uploadBtn: document.getElementById("uploadBtn"),
+    dropZone: document.getElementById("dropZone"),
+    previewBox: document.getElementById("previewBox"),
+    statusPill: document.getElementById("statusPill"),
+    fileHint: document.getElementById("fileHint"),
+    countGrid: document.getElementById("countGrid"),
+    paletteList: document.getElementById("paletteList"),
+    tabPng: document.getElementById("tabPng"),
+    tabSvg: document.getElementById("tabSvg"),
+    sizeLabel: document.getElementById("sizeLabel"),
+    toggleTrim: document.getElementById("toggleTrim"),
+    toggleSafeColor: document.getElementById("toggleSafeColor"),
+    toggleRemoveWhite: document.getElementById("toggleRemoveWhite"),
+    smoothRange: document.getElementById("smoothRange"),
+    smoothLabel: document.getElementById("smoothLabel"),
+    saveBtn: document.getElementById("saveBtn"),
+    saveBtnText: document.getElementById("saveBtnText"),
+    shareBtn: document.getElementById("shareBtn"),
+    copyBtn: document.getElementById("copyBtn"),
+    codeDrawer: document.getElementById("codeDrawer"),
+    toast: document.getElementById("toast")
+  };
+
+  let toastTimer = null;
+  function showToast(msg) {
+    el.toast.textContent = msg;
+    el.toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.toast.classList.remove("show"), 2200);
+  }
+
+  // Build 1..8 buttons
+  for (let i = 1; i <= 8; i++) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "count-btn" + (i === state.colorCount ? " active" : "");
+    b.textContent = String(i);
+    b.addEventListener("click", () => {
+      if (state.colorCount === i) return;
+      state.colorCount = i;
+      state.colorOverrides = {};
+      updateCountButtons();
+      reprocessVector();
+    });
+    el.countGrid.appendChild(b);
+  }
+
+  function updateCountButtons() {
+    [...el.countGrid.children].forEach((b, idx) => {
+      b.classList.toggle("active", idx + 1 === state.colorCount);
+    });
+  }
+
+  // Forbidden color avoidance for Miricanvas DesignHub
+  // Pure black (#000000) / pure white (#FFFFFF) can trigger upload restrictions or tint issues
+  function sanitizeColor(r, g, b) {
+    if (!state.avoidForbidden) return [r, g, b];
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
+    if (max <= 10) return [18, 18, 18]; // #121212 instead of #000000
+    if (min >= 250) return [248, 248, 248]; // #F8F8F8 instead of #FFFFFF
+    return [r, g, b];
+  }
+
+  function rgbToHex(r, g, b) {
+    return "#" + [r, g, b].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0").toUpperCase()).join("");
+  }
+
+  function hexToRgb(hex) {
+    const h = hex.replace("#", "");
+    return [
+      parseInt(h.slice(0, 2), 16),
+      parseInt(h.slice(2, 4), 16),
+      parseInt(h.slice(4, 6), 16)
+    ];
+  }
+
+  // Load sample star ornament on startup so user immediately sees it working
+  function makeSampleCanvas() {
+    const c = document.createElement("canvas");
+    c.width = 700;
+    c.height = 1020;
+    const ctx = c.getContext("2d");
+    ctx.clearRect(0, 0, c.width, c.height);
+
+    ctx.fillStyle = "#FCCB53";
+    ctx.strokeStyle = "#FCCB53";
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+
+    // Loop at top
+    ctx.lineWidth = 24;
+    ctx.beginPath();
+    ctx.ellipse(350, 125, 42, 75, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Bow
+    ctx.beginPath();
+    ctx.ellipse(320, 206, 36, 16, -0.35, 0, Math.PI * 2);
+    ctx.ellipse(380, 206, 36, 16, 0.35, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Star body
+    ctx.beginPath();
+    const cx = 350, cy = 530;
+    const pts = [
+      [350, 225], [430, 395], [618, 422], [482, 555],
+      [514, 742], [350, 652], [186, 742], [218, 555],
+      [82, 422], [270, 395]
+    ];
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+    ctx.closePath();
+    ctx.lineWidth = 42;
+    ctx.stroke();
+    ctx.fill();
+
+    // Base stand
+    ctx.beginPath();
+    ctx.roundRect(290, 650, 120, 230, 18);
+    ctx.fill();
+
+    return c;
+  }
+
+  function loadImageFile(file) {
+    if (!file) return;
+    state.fileName = file.name.replace(/\.[^.]+$/, "") || "miricanvas-element";
+    state.colorOverrides = {};
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement("canvas");
+      c.width = img.naturalWidth;
+      c.height = img.naturalHeight;
+      const ctx = c.getContext("2d");
+      ctx.drawImage(img, 0, 0);
+      URL.revokeObjectURL(url);
+      state.rawCanvas = c;
+      state.origW = c.width;
+      state.origH = c.height;
+      el.fileHint.textContent = `${file.name} · 원본 ${c.width} × ${c.height}`;
+      prepareTrimmedAndVector();
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      showToast("이미지를 읽을 수 없어요");
+    };
+    img.src = url;
+  }
+
+  function prepareTrimmedAndVector() {
+    if (!state.rawCanvas) return;
+    const src = state.rawCanvas;
+    const sctx = src.getContext("2d");
+    const imgData = sctx.getImageData(0, 0, src.width, src.height);
+    const d = imgData.data;
+
+    // Optional white background removal (flood-like or brightness threshold for near-white)
+    if (state.removeWhite) {
+      for (let i = 0; i < d.length; i += 4) {
+        if (d[i + 3] > 0 && d[i] > 238 && d[i + 1] > 238 && d[i + 2] > 238) {
+          d[i + 3] = 0;
+        }
+      }
+    }
+
+    let minX = src.width, minY = src.height, maxX = -1, maxY = -1;
+    if (state.trimZero) {
+      for (let y = 0; y < src.height; y++) {
+        for (let x = 0; x < src.width; x++) {
+          const a = d[(y * src.width + x) * 4 + 3];
+          if (a > 20) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+    }
+
+    if (!state.trimZero || maxX < minX || maxY < minY) {
+      minX = 0; minY = 0; maxX = src.width - 1; maxY = src.height - 1;
+    }
+
+    const tw = maxX - minX + 1;
+    const th = maxY - minY + 1;
+    state.outW = tw;
+    state.outH = th;
+
+    const trimmed = document.createElement("canvas");
+    trimmed.width = tw;
+    trimmed.height = th;
+    const tctx = trimmed.getContext("2d");
+    const tmp = document.createElement("canvas");
+    tmp.width = src.width;
+    tmp.height = src.height;
+    tmp.getContext("2d").putImageData(imgData, 0, 0);
+    tctx.drawImage(tmp, minX, minY, tw, th, 0, 0, tw, th);
+    state.trimmedCanvas = trimmed;
+
+    // Update PNG blob
+    trimmed.toBlob(blob => {
+      if (state.pngBlobUrl) URL.revokeObjectURL(state.pngBlobUrl);
+      if (blob) state.pngBlobUrl = URL.createObjectURL(blob);
+    }, "image/png");
+
+    // Work canvas for tracing (max dimension 460px for crisp & fast tracing)
+    const maxDim = 460;
+    const scale = Math.min(1, maxDim / Math.max(tw, th));
+    const ww = Math.max(16, Math.round(tw * scale));
+    const wh = Math.max(16, Math.round(th * scale));
+    const work = document.createElement("canvas");
+    work.width = ww;
+    work.height = wh;
+    const wctx = work.getContext("2d");
+    wctx.imageSmoothingEnabled = true;
+    wctx.imageSmoothingQuality = "high";
+    wctx.drawImage(trimmed, 0, 0, ww, wh);
+    state.workCanvas = work;
+
+    el.sizeLabel.textContent = `${tw} × ${th}`;
+    reprocessVector();
+  }
+
+  // K-means quantization on opaque pixels
+  function quantizePixels(data, w, h, k) {
+    const samples = [];
+    const opaqueIndices = [];
+    for (let i = 0; i < w * h; i++) {
+      const a = data[i * 4 + 3];
+      if (a >= 96) {
+        opaqueIndices.push(i);
+        if (samples.length < 6000) {
+          samples.push([data[i * 4], data[i * 4 + 1], data[i * 4 + 2]]);
+        }
+      }
+    }
+
+    if (opaqueIndices.length === 0) {
+      return { labels: new Int16Array(w * h).fill(-1), palette: [] };
+    }
+
+    // Subsample evenly if needed
+    if (opaqueIndices.length > 6000) {
+      samples.length = 0;
+      const step = Math.floor(opaqueIndices.length / 6000);
+      for (let j = 0; j < opaqueIndices.length; j += step) {
+        const idx = opaqueIndices[j];
+        samples.push([data[idx * 4], data[idx * 4 + 1], data[idx * 4 + 2]]);
+      }
+    }
+
+    // K-means++ init
+    const centers = [samples[Math.floor(samples.length / 2)].slice()];
+    while (centers.length < k) {
+      let bestDist = -1;
+      let bestPt = samples[0];
+      for (let s = 0; s < samples.length; s++) {
+        const p = samples[s];
+        let minD = Infinity;
+        for (let c = 0; c < centers.length; c++) {
+          const dr = p[0] - centers[c][0];
+          const dg = p[1] - centers[c][1];
+          const db = p[2] - centers[c][2];
+          const d2 = dr * dr + dg * dg + db * db;
+          if (d2 < minD) minD = d2;
+        }
+        if (minD > bestDist) {
+          bestDist = minD;
+          bestPt = p;
+        }
+      }
+      if (bestDist === 0) break;
+      centers.push(bestPt.slice());
+    }
+
+    const actualK = centers.length;
+    for (let iter = 0; iter < 10; iter++) {
+      const sums = Array.from({ length: actualK }, () => [0, 0, 0, 0]);
+      for (let s = 0; s < samples.length; s++) {
+        const p = samples[s];
+        let bestC = 0, bestD = Infinity;
+        for (let c = 0; c < actualK; c++) {
+          const dr = p[0] - centers[c][0];
+          const dg = p[1] - centers[c][1];
+          const db = p[2] - centers[c][2];
+          const d2 = dr * dr + dg * dg + db * db;
+          if (d2 < bestD) { bestD = d2; bestC = c; }
+        }
+        sums[bestC][0] += p[0];
+        sums[bestC][1] += p[1];
+        sums[bestC][2] += p[2];
+        sums[bestC][3] += 1;
+      }
+      for (let c = 0; c < actualK; c++) {
+        if (sums[c][3] > 0) {
+          centers[c][0] = sums[c][0] / sums[c][3];
+          centers[c][1] = sums[c][1] / sums[c][3];
+          centers[c][2] = sums[c][2] / sums[c][3];
+        }
+      }
+    }
+
+    // Assign all pixels
+    const labels = new Int16Array(w * h).fill(-1);
+    const counts = new Int32Array(actualK);
+    for (let i = 0; i < opaqueIndices.length; i++) {
+      const idx = opaqueIndices[i];
+      const r = data[idx * 4], g = data[idx * 4 + 1], b = data[idx * 4 + 2];
+      let bestC = 0, bestD = Infinity;
+      for (let c = 0; c < actualK; c++) {
+        const dr = r - centers[c][0];
+        const dg = g - centers[c][1];
+        const db = b - centers[c][2];
+        const d2 = dr * dr + dg * dg + db * db;
+        if (d2 < bestD) { bestD = d2; bestC = c; }
+      }
+      labels[idx] = bestC;
+      counts[bestC]++;
+    }
+
+    // Despeckle isolated single pixels
+    const cleaned = new Int16Array(labels);
+    for (let y = 1; y < h - 1; y++) {
+      for (let x = 1; x < w - 1; x++) {
+        const idx = y * w + x;
+        const cur = labels[idx];
+        if (cur === -1) continue;
+        const n1 = labels[idx - 1], n2 = labels[idx + 1];
+        const n3 = labels[idx - w], n4 = labels[idx + w];
+        if (n1 === n2 && n2 === n3 && n3 === n4 && n1 !== cur && n1 !== -1) {
+          cleaned[idx] = n1;
+        }
+      }
+    }
+
+    const total = opaqueIndices.length || 1;
+    const palette = centers.map((c, idx) => {
+      const [sr, sg, sb] = sanitizeColor(c[0], c[1], c[2]);
+      return {
+        idx,
+        hex: rgbToHex(sr, sg, sb),
+        count: counts[idx],
+        pct: Math.max(1, Math.round((counts[idx] / total) * 100))
+      };
+    }).filter(p => p.count > 0).sort((a, b) => b.count - a.count);
+
+    return { labels: cleaned, palette };
+  }
+
+  // Directed boundary edge tracing for one color index
+  function traceColorContours(labels, w, h, targetIdx) {
+    const outEdges = new Map();
+    const addEdge = (x1, y1, x2, y2) => {
+      const key = (x1 << 16) | y1;
+      let arr = outEdges.get(key);
+      if (!arr) { arr = []; outEdges.set(key, arr); }
+      arr.push([x2, y2]);
+    };
+
+    const isTarget = (x, y) => {
+      if (x < 0 || y < 0 || x >= w || y >= h) return false;
+      return labels[y * w + x] === targetIdx;
+    };
+
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        if (!isTarget(x, y)) continue;
+        if (!isTarget(x, y - 1)) addEdge(x, y, x + 1, y);
+        if (!isTarget(x + 1, y)) addEdge(x + 1, y, x + 1, y + 1);
+        if (!isTarget(x, y + 1)) addEdge(x + 1, y + 1, x, y + 1);
+        if (!isTarget(x - 1, y)) addEdge(x, y + 1, x, y);
+      }
+    }
+
+    const loops = [];
+    for (const [startKey, list] of outEdges.entries()) {
+      while (list.length > 0) {
+        const sx = startKey >> 16;
+        const sy = startKey & 0xffff;
+        let next = list.pop();
+        const pts = [[sx, sy]];
+        let cx = next[0], cy = next[1];
+        let prevDx = cx - sx, prevDy = cy - sy;
+
+        let guard = 0;
+        while ((cx !== sx || cy !== sy) && guard < 200000) {
+          guard++;
+          pts.push([cx, cy]);
+          const k = (cx << 16) | cy;
+          const cand = outEdges.get(k);
+          if (!cand || cand.length === 0) break;
+          // Prefer turning right or straight to stay on same loop cleanly
+          let pick = 0;
+          if (cand.length > 1) {
+            let bestScore = -999;
+            for (let i = 0; i < cand.length; i++) {
+              const dx = cand[i][0] - cx;
+              const dy = cand[i][1] - cy;
+              const cross = prevDx * dy - prevDy * dx;
+              const dot = prevDx * dx + prevDy * dy;
+              const score = cross > 0 ? 3 : (dot > 0 ? 2 : 1);
+              if (score > bestScore) { bestScore = score; pick = i; }
+            }
+          }
+          const nxt = cand.splice(pick, 1)[0];
+          prevDx = nxt[0] - cx;
+          prevDy = nxt[1] - cy;
+          cx = nxt[0];
+          cy = nxt[1];
+        }
+        if (pts.length >= 4) loops.push(pts);
+      }
+    }
+    return loops;
+  }
+
+  // Remove collinear points
+  function simplifyCollinear(pts) {
+    if (pts.length < 3) return pts;
+    const out = [];
+    const n = pts.length;
+    for (let i = 0; i < n; i++) {
+      const a = pts[(i - 1 + n) % n];
+      const b = pts[i];
+      const c = pts[(i + 1) % n];
+      const dx1 = b[0] - a[0], dy1 = b[1] - a[1];
+      const dx2 = c[0] - b[0], dy2 = c[1] - b[1];
+      if (dx1 * dy2 - dy1 * dx2 !== 0) out.push(b);
+    }
+    return out.length >= 3 ? out : pts;
+  }
+
+  // Ramer-Douglas-Peucker for closed loop
+  function rdpClosed(pts, eps) {
+    if (pts.length <= 4) return pts;
+    const n = pts.length;
+    const split = Math.floor(n / 2);
+    const r1 = rdpLine(pts.slice(0, split + 1), eps);
+    const r2 = rdpLine(pts.slice(split).concat([pts[0]]), eps);
+    return r1.slice(0, -1).concat(r2.slice(0, -1));
+  }
+
+  function rdpLine(pts, eps) {
+    if (pts.length <= 2) return pts;
+    let maxD = 0, idx = 0;
+    const a = pts[0], b = pts[pts.length - 1];
+    const vx = b[0] - a[0], vy = b[1] - a[1];
+    const len2 = vx * vx + vy * vy;
+    for (let i = 1; i < pts.length - 1; i++) {
+      const p = pts[i];
+      let d;
+      if (len2 === 0) {
+        d = Math.hypot(p[0] - a[0], p[1] - a[1]);
+      } else {
+        const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * vx + (p[1] - a[1]) * vy) / len2));
+        d = Math.hypot(p[0] - (a[0] + t * vx), p[1] - (a[1] + t * vy));
+      }
+      if (d > maxD) { maxD = d; idx = i; }
+    }
+    if (maxD > eps) {
+      const left = rdpLine(pts.slice(0, idx + 1), eps);
+      const right = rdpLine(pts.slice(idx), eps);
+      return left.slice(0, -1).concat(right);
+    }
+    return [a, b];
+  }
+
+  // Chaikin corner-cutting smoothing on closed loop
+  function chaikinSmooth(pts, iters) {
+    let cur = pts;
+    for (let k = 0; k < iters; k++) {
+      const next = [];
+      const n = cur.length;
+      for (let i = 0; i < n; i++) {
+        const p0 = cur[i];
+        const p1 = cur[(i + 1) % n];
+        next.push([0.75 * p0[0] + 0.25 * p1[0], 0.75 * p0[1] + 0.25 * p1[1]]);
+        next.push([0.25 * p0[0] + 0.75 * p1[0], 0.25 * p0[1] + 0.75 * p1[1]]);
+      }
+      cur = next;
+    }
+    return cur;
+  }
+
+  function loopArea(pts) {
+    let area = 0;
+    for (let i = 0; i < pts.length; i++) {
+      const p1 = pts[i], p2 = pts[(i + 1) % pts.length];
+      area += p1[0] * p2[1] - p2[0] * p1[1];
+    }
+    return Math.abs(area) / 2;
+  }
+
+  function loopToSmoothSvgPath(pts, sx, sy, smoothLevel) {
+    let clean = simplifyCollinear(pts);
+    if (clean.length < 3) return "";
+    const epsMap = [0.45, 0.75, 1.15, 1.65, 2.2];
+    const eps = epsMap[Math.max(0, Math.min(4, smoothLevel - 1))];
+    clean = rdpClosed(clean, eps);
+    if (clean.length < 3) return "";
+
+    const chaikinIters = smoothLevel >= 2 ? 1 : 0;
+    if (chaikinIters > 0) clean = chaikinSmooth(clean, chaikinIters);
+
+    const fmt = v => (Math.round(v * 10) / 10).toString();
+    const n = clean.length;
+    const mid = (i, j) => [
+      ((clean[i][0] + clean[j][0]) * 0.5) * sx,
+      ((clean[i][1] + clean[j][1]) * 0.5) * sy
+    ];
+
+    const start = mid(n - 1, 0);
+    let d = `M${fmt(start[0])} ${fmt(start[1])}`;
+    for (let i = 0; i < n; i++) {
+      const cp = clean[i];
+      const nextMid = mid(i, (i + 1) % n);
+      d += `Q${fmt(cp[0] * sx)} ${fmt(cp[1] * sy)} ${fmt(nextMid[0])} ${fmt(nextMid[1])}`;
+    }
+    d += "Z";
+    return d;
+  }
+
+  function reprocessVector() {
+    if (!state.workCanvas) return;
+    const w = state.workCanvas.width;
+    const h = state.workCanvas.height;
+    const ctx = state.workCanvas.getContext("2d");
+    const img = ctx.getImageData(0, 0, w, h);
+
+    const { labels, palette } = quantizePixels(img.data, w, h, state.colorCount);
+    state.palette = palette;
+
+    const sx = state.outW / w;
+    const sy = state.outH / h;
+
+    const pathEls = [];
+    for (let p = 0; p < palette.length; p++) {
+      const item = palette[p];
+      const hex = state.colorOverrides[item.idx] || item.hex;
+      item.displayHex = hex;
+      const loops = traceColorContours(labels, w, h, item.idx);
+      const ds = [];
+      for (const loop of loops) {
+        if (loopArea(loop) < 3.5) continue;
+        const d = loopToSmoothSvgPath(loop, sx, sy, state.smoothLevel);
+        if (d) ds.push(d);
+      }
+      if (ds.length > 0) {
+        pathEls.push(`<path fill="${hex}" fill-rule="evenodd" d="${ds.join("")}"/>`);
+      }
+    }
+
+    state.pathCount = pathEls.length;
+    state.svgString = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${state.outW} ${state.outH}" width="${state.outW}" height="${state.outH}">${pathEls.join("")}</svg>`;
+
+    if (state.svgBlobUrl) URL.revokeObjectURL(state.svgBlobUrl);
+    state.svgBlobUrl = URL.createObjectURL(new Blob([state.svgString], { type: "image/svg+xml;charset=utf-8" }));
+    if (el.codeDrawer) el.codeDrawer.value = state.svgString;
+
+    renderPalette();
+    renderPreview();
+  }
+
+  function renderPalette() {
+    el.paletteList.innerHTML = "";
+    state.palette.forEach(item => {
+      const chip = document.createElement("label");
+      chip.className = "palette-chip";
+      const hex = item.displayHex || item.hex;
+      chip.innerHTML = `
+        <span class="swatch" style="background:${hex}"></span>
+        <span class="hex-code">${hex}</span>
+        <span class="pct">${item.pct}%</span>
+        <input type="color" value="${hex}" aria-label="색상 변경" />
+      `;
+      const input = chip.querySelector("input");
+      input.addEventListener("input", e => {
+        state.colorOverrides[item.idx] = e.target.value.toUpperCase();
+        rebuildSvgColorsOnly();
+      });
+      el.paletteList.appendChild(chip);
+    });
+  }
+
+  function rebuildSvgColorsOnly() {
+    // Fast color replacement without re-tracing
+    reprocessVector();
+  }
+
+  function renderPreview() {
+    el.previewBox.innerHTML = "";
+    if (state.viewMode === "svg") {
+      el.previewBox.innerHTML = state.svgString;
+      const svgEl = el.previewBox.querySelector("svg");
+      if (svgEl) {
+        svgEl.removeAttribute("width");
+        svgEl.removeAttribute("height");
+      }
+      el.statusPill.textContent = `SVG 벡터 · ${state.palette.length}색 · path ${state.pathCount}개`;
+      el.saveBtnText.textContent = "SVG 저장";
+    } else {
+      const img = document.createElement("img");
+      img.src = state.trimmedCanvas.toDataURL("image/png");
+      img.alt = "PNG 미리보기";
+      el.previewBox.appendChild(img);
+      el.statusPill.textContent = `PNG · 여백 ${state.trimZero ? "0px" : "원본"} · ${state.outW} × ${state.outH}`;
+      el.saveBtnText.textContent = "PNG 저장";
+    }
+  }
+
+  function downloadActive() {
+    const isSvg = state.viewMode === "svg";
+    const ext = isSvg ? "svg" : "png";
+    const url = isSvg ? state.svgBlobUrl : state.pngBlobUrl;
+    if (!url) return;
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${state.fileName}.${ext}`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    showToast(`${ext.toUpperCase()} 파일을 저장했어요`);
+  }
+
+  async function shareActive() {
+    const isSvg = state.viewMode === "svg";
+    const ext = isSvg ? "svg" : "png";
+    const mime = isSvg ? "image/svg+xml" : "image/png";
+    try {
+      let blob;
+      if (isSvg) {
+        blob = new Blob([state.svgString], { type: mime });
+      } else {
+        blob = await new Promise(res => state.trimmedCanvas.toBlob(res, "image/png"));
+      }
+      const file = new File([blob], `${state.fileName}.${ext}`, { type: mime });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: `${state.fileName}.${ext}` });
+        return;
+      }
+    } catch (e) {
+      if (e && e.name === "AbortError") return;
+    }
+    downloadActive();
+  }
+
+  // Events
+  el.uploadBtn.addEventListener("click", () => el.fileInput.click());
+  el.previewBox.addEventListener("click", () => el.fileInput.click());
+  el.fileInput.addEventListener("change", e => {
+    if (e.target.files && e.target.files[0]) loadImageFile(e.target.files[0]);
+    e.target.value = "";
+  });
+
+  el.dropZone.addEventListener("dragover", e => {
+    e.preventDefault();
+    el.dropZone.classList.add("dragover");
+  });
+  el.dropZone.addEventListener("dragleave", () => el.dropZone.classList.remove("dragover"));
+  el.dropZone.addEventListener("drop", e => {
+    e.preventDefault();
+    el.dropZone.classList.remove("dragover");
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) loadImageFile(e.dataTransfer.files[0]);
+  });
+
+  el.tabPng.addEventListener("click", () => {
+    state.viewMode = "png";
+    el.tabPng.classList.add("active");
+    el.tabSvg.classList.remove("active");
+    renderPreview();
+  });
+
+  el.tabSvg.addEventListener("click", () => {
+    state.viewMode = "svg";
+    el.tabSvg.classList.add("active");
+    el.tabPng.classList.remove("active");
+    renderPreview();
+  });
+
+  el.toggleTrim.addEventListener("click", () => {
+    state.trimZero = !state.trimZero;
+    el.toggleTrim.classList.toggle("on", state.trimZero);
+    prepareTrimmedAndVector();
+  });
+
+  el.toggleSafeColor.addEventListener("click", () => {
+    state.avoidForbidden = !state.avoidForbidden;
+    el.toggleSafeColor.classList.toggle("on", state.avoidForbidden);
+    state.colorOverrides = {};
+    reprocessVector();
+  });
+
+  el.toggleRemoveWhite.addEventListener("click", () => {
+    state.removeWhite = !state.removeWhite;
+    el.toggleRemoveWhite.classList.toggle("on", state.removeWhite);
+    prepareTrimmedAndVector();
+  });
+
+  const smoothNames = ["각지게", "선명", "보통", "부드럽게", "매우 매끄럽게"];
+  el.smoothRange.addEventListener("input", () => {
+    state.smoothLevel = Number(el.smoothRange.value);
+    el.smoothLabel.textContent = smoothNames[state.smoothLevel - 1] || "보통";
+    reprocessVector();
+  });
+
+  el.saveBtn.addEventListener("click", downloadActive);
+  el.shareBtn.addEventListener("click", shareActive);
+  el.copyBtn.addEventListener("click", () => {
+    const open = el.codeDrawer.style.display === "none";
+    el.codeDrawer.style.display = open ? "block" : "none";
+    if (open) {
+      el.codeDrawer.value = state.svgString;
+      el.codeDrawer.focus();
+      el.codeDrawer.select();
+    }
+  });
+
+  // Init with sample
+  const sample = makeSampleCanvas();
+  state.rawCanvas = sample;
+  state.origW = sample.width;
+  state.origH = sample.height;
+  prepareTrimmedAndVector();
+})();
+</script>
+</body>
+</html>
